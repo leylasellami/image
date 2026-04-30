@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ImageForensics — كشف التلاعب بالصور</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root { --bg:#0a0f1e; --surface:#111827; --surface2:#1a2235; --border:#1f2d45; --accent:#00e5ff; --green:#10b981; --red:#ef4444; --amber:#f59e0b; --text:#e2e8f0; --muted:#64748b; --white:#ffffff; }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { font-family:'Cairo',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; direction:rtl; }
+        nav { position:fixed; top:0; left:0; right:0; z-index:100; background:rgba(10,15,30,0.95); backdrop-filter:blur(16px); border-bottom:1px solid var(--border); padding:0 24px; height:64px; display:flex; align-items:center; }
+        .nav-inner { max-width:1200px; width:100%; margin:0 auto; display:flex; align-items:center; justify-content:space-between; }
+        .logo { display:flex; align-items:center; gap:10px; text-decoration:none; color:var(--white); font-weight:900; font-size:1.2rem; }
+        .logo-icon { width:36px; height:36px; background:linear-gradient(135deg,var(--accent),#0070f3); border-radius:10px; display:flex; align-items:center; justify-content:center; }
+        .nav-links { display:flex; gap:4px; }
+        .nav-links a { text-decoration:none; color:var(--muted); padding:8px 16px; border-radius:8px; font-size:0.95rem; font-weight:600; transition:all 0.2s; }
+        .nav-links a:hover { color:var(--white); background:var(--surface2); }
+        .nav-links a.active { color:var(--accent); background:var(--surface2); }
+        .nav-toggle { display:none; background:none; border:none; cursor:pointer; flex-direction:column; gap:5px; }
+        .nav-toggle span { width:24px; height:2px; background:var(--text); border-radius:2px; display:block; }
+        .hero { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:80px 24px 60px; position:relative; overflow:hidden; }
+        .hero-bg { position:absolute; inset:0; background:radial-gradient(ellipse at 60% 20%,rgba(0,229,255,0.07) 0%,transparent 60%),radial-gradient(ellipse at 20% 70%,rgba(16,185,129,0.05) 0%,transparent 50%); }
+        .grid-lines { position:absolute; inset:0; background-image:linear-gradient(rgba(0,229,255,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,0.04) 1px,transparent 1px); background-size:60px 60px; }
+        .hero-content { position:relative; text-align:center; max-width:800px; }
+        .hero-badge { display:inline-flex; align-items:center; gap:8px; border:1px solid rgba(0,229,255,0.3); background:rgba(0,229,255,0.07); color:var(--accent); padding:6px 16px; border-radius:100px; font-size:0.85rem; font-weight:700; margin-bottom:32px; }
+        .badge-dot { width:7px; height:7px; background:var(--accent); border-radius:50%; animation:pulse 2s infinite; }
+        @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+        h1 { font-size:clamp(2.2rem,5vw,4rem); font-weight:900; line-height:1.1; margin-bottom:24px; letter-spacing:-1px; }
+        .accent-text { color:var(--accent); }
+        .hero-desc { font-size:1.15rem; color:var(--muted); line-height:1.8; margin-bottom:44px; max-width:620px; margin-inline:auto; }
+        .hero-btns { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin-bottom:60px; }
+        .btn-primary { background:var(--accent); color:#000; padding:14px 32px; border-radius:10px; font-family:'Cairo',sans-serif; font-weight:800; font-size:1rem; text-decoration:none; border:none; cursor:pointer; display:inline-flex; align-items:center; gap:8px; transition:all 0.2s; box-shadow:0 0 24px rgba(0,229,255,0.25); }
+        .btn-primary:hover { transform:translateY(-2px); box-shadow:0 0 40px rgba(0,229,255,0.4); background:#00f2ff; }
+        .btn-outline { background:transparent; color:var(--text); padding:14px 32px; border-radius:10px; font-family:'Cairo',sans-serif; font-weight:700; font-size:1rem; text-decoration:none; cursor:pointer; border:1px solid var(--border); transition:all 0.2s; }
+        .btn-outline:hover { border-color:var(--accent); color:var(--accent); background:rgba(0,229,255,0.05); }
+        .hero-stats { display:flex; justify-content:center; gap:48px; flex-wrap:wrap; }
+        .stat { text-align:center; }
+        .stat-num { font-size:2rem; font-weight:900; color:var(--white); display:block; }
+        .stat-label { font-size:0.85rem; color:var(--muted); }
+        section { padding:80px 24px; }
+        .container { max-width:1200px; margin:0 auto; }
+        .section-label { display:inline-block; border:1px solid rgba(0,229,255,0.2); background:rgba(0,229,255,0.07); color:var(--accent); padding:4px 14px; border-radius:100px; font-size:0.8rem; font-weight:700; margin-bottom:16px; }
+        .section-title { font-size:clamp(1.6rem,3vw,2.4rem); font-weight:900; color:var(--white); margin-bottom:12px; }
+        .section-desc { color:var(--muted); font-size:1.05rem; line-height:1.7; max-width:600px; }
+        .section-header { margin-bottom:52px; }
+        .services-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:20px; }
+        .service-card { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:28px; transition:all 0.3s; position:relative; overflow:hidden; }
+        .service-card:hover { border-color:rgba(0,229,255,0.3); transform:translateY(-4px); box-shadow:0 12px 40px rgba(0,0,0,0.3); }
+        .service-icon { width:52px; height:52px; border-radius:12px; display:flex; align-items:center; justify-content:center; margin-bottom:20px; }
+        .service-card h3 { font-size:1.1rem; font-weight:800; color:var(--white); margin-bottom:10px; }
+        .service-card p { font-size:0.9rem; color:var(--muted); line-height:1.7; margin-bottom:20px; }
+        .card-link { display:inline-flex; align-items:center; gap:6px; color:var(--accent); font-size:0.9rem; font-weight:700; text-decoration:none; transition:gap 0.2s; }
+        .card-link:hover { gap:10px; }
+        .how-section { background:var(--surface); }
+        .steps { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:24px; }
+        .step { background:var(--bg); border:1px solid var(--border); border-radius:16px; padding:32px 24px; text-align:center; }
+        .step-num { font-size:3rem; font-weight:900; color:transparent; -webkit-text-stroke:1px var(--border); line-height:1; margin-bottom:20px; display:block; }
+        .step h3 { font-size:1.05rem; font-weight:800; color:var(--white); margin-bottom:10px; }
+        .step p { font-size:0.88rem; color:var(--muted); line-height:1.7; }
+        footer { background:var(--surface); border-top:1px solid var(--border); padding:40px 24px; text-align:center; }
+        .footer-logo { display:flex; align-items:center; gap:10px; justify-content:center; margin-bottom:12px; }
+        footer p { color:var(--muted); font-size:0.88rem; line-height:1.7; }
+        @media (max-width:640px) {
+            .nav-links { display:none; flex-direction:column; position:absolute; top:64px; right:0; left:0; background:var(--surface); border-bottom:1px solid var(--border); padding:12px; z-index:99; }
+            .nav-links.open { display:flex; }
+            .nav-toggle { display:flex; }
+            .hero-stats { gap:28px; }
+        }
+    </style>
+</head>
+<body>
+<nav>
+    <div class="nav-inner">
+        <a href="/" class="logo">
+            <div class="logo-icon"><svg width="20" height="20" fill="none" stroke="#000" stroke-width="2.5" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></div>
+            ImageForensics
+        </a>
+        <div class="nav-links" id="navLinks">
+            <a href="/" class="active">الرئيسية</a>
+            <a href="/analyze">تحليل الصورة</a>
+            <a href="/ai-analyze">تحليل الذكاء الاصطناعي</a>
+        </div>
+        <button class="nav-toggle" id="navToggle"><span></span><span></span><span></span></button>
+    </div>
+</nav>
+
+<section class="hero">
+    <div class="hero-bg"></div>
+    <div class="grid-lines"></div>
+    <div class="hero-content">
+        <div class="hero-badge"><span class="badge-dot"></span>منصة الطب الشرعي للصور — متقدمة وموثوقة</div>
+        <h1>اكشف الحقيقة في<br><span class="accent-text">كل صورة</span></h1>
+        <p class="hero-desc">منصة احترافية لتحليل الصور بالذكاء الاصطناعي — تكتشف التلاعب والبيانات المخفية والتزوير بدقة عالية وبنتائج واضحة يفهمها الجميع.</p>
+        <div class="hero-btns">
+            <a href="/analyze" class="btn-primary">ابدأ التحليل الآن <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 5 5 12 12 19"/></svg></a>
+            <a href="/ai-analyze" class="btn-secondary">تحليل بالذكاء الاصطناعي</a>
+        </div>
+        <div class="hero-stats">
+            <div class="stat"><span class="stat-num">+10</span><span class="stat-label">طريقة تحليل</span></div>
+            <div class="stat"><span class="stat-num">50%</span><span class="stat-label">دقة الاكتشاف</span></div>
+            <div class="stat"><span class="stat-num">5</span><span class="stat-label">صيغ مدعومة</span></div>
+        </div>
+    </div>
+</section>
+
+<section id="services">
+    <div class="container">
+        <div class="section-header">
+            <span class="section-label">الخدمات</span>
+            <h2 class="section-title">قدرات التحليل الجنائي</h2>
+            <p class="section-desc">مجموعة شاملة من أدوات الكشف عن التلاعب والمحتوى المخفي في الصور.</p>
+        </div>
+        <div class="services-grid">
+            <div class="service-card"><div class="service-icon" style="background:rgba(0,229,255,0.12)"><svg width="26" height="26" fill="none" stroke="#00e5ff" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 10 10"/><circle cx="12" cy="12" r="3"/></svg></div><h3>تحليل الذكاء الاصطناعي (CNN)</h3><p>كشف التلاعب بالصور باستخدام شبكات عصبية عميقة — يحدد الـ splicing والـ copy-move بدقة على مستوى الرقع.</p><a href="/ai-analyze" class="card-link">تحليل بالذكاء الاصطناعي ←</a></div>
+            <div class="service-card"><div class="service-icon" style="background:rgba(239,68,68,0.12)"><svg width="26" height="26" fill="none" stroke="#ef4444" stroke-width="2" viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></div><h3>كشف الدمج (Splicing)</h3><p>تحليل تناسق الإضاءة والضوضاء وإحصائيات البكسل عبر مناطق الصورة المختلفة للكشف عن الدمج.</p><a href="/analyze" class="card-link">حلّل الآن ←</a></div>
+            <div class="service-card"><div class="service-icon" style="background:rgba(245,158,11,0.12)"><svg width="26" height="26" fill="none" stroke="#f59e0b" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></div><h3>الرسائل المخفية (Steganography)</h3><p>استخراج البيانات المخفية داخل الصور عبر تحليل LSB وفحص معاملات DCT.</p><a href="/analyze" class="card-link">حلّل الآن ←</a></div>
+            <div class="service-card"><div class="service-icon" style="background:rgba(16,185,129,0.12)"><svg width="26" height="26" fill="none" stroke="#10b981" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div><h3>تحليل مستوى الخطأ (ELA)</h3><p>يكشف المناطق المعدّلة من خلال فحص مستويات الضغط ويبرز التناقضات في جودة الصورة.</p><a href="/analyze" class="card-link">حلّل الآن ←</a></div>
+            <div class="service-card"><div class="service-icon" style="background:rgba(139,92,246,0.12)"><svg width="26" height="26" fill="none" stroke="#8b5cf6" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></div><h3>كشف النسخ والنقل (Copy-Move)</h3><p>تحديد المناطق المنسوخة ونقلها داخل نفس الصورة باستخدام خوارزميات المطابقة المتقدمة.</p><a href="/analyze" class="card-link">حلّل الآن ←</a></div>
+            <div class="service-card"><div class="service-icon" style="background:rgba(14,165,233,0.12)"><svg width="26" height="26" fill="none" stroke="#0ea5e9" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div><h3>تحليل البيانات الوصفية (EXIF)</h3><p>فحص بيانات GPS والكاميرا والتاريخ المضمّنة في الصور للكشف عن التناقضات.</p><a href="/analyze" class="card-link">حلّل الآن ←</a></div>
+            <div class="service-card"><div class="service-icon" style="background:rgba(244,63,94,0.12)"><svg width="26" height="26" fill="none" stroke="#f43f5e" stroke-width="2" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div><h3>تحليل الضوضاء</h3><p>دراسة أنماط الضوضاء عبر مناطق الصورة للكشف عن المناطق التي خضعت للتحرير أو المعالجة.</p><a href="/analyze" class="card-link">حلّل الآن ←</a></div>
+            <div class="service-card"><div class="service-icon" style="background:rgba(234,179,8,0.12)"><svg width="26" height="26" fill="none" stroke="#eab308" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/></svg></div><h3>تحليل الإضاءة</h3><p>فحص اتجاه مصدر الضوء وتناسق الظلال عبر مناطق الصورة لكشف المحتوى المدمج.</p><a href="/analyze" class="card-link">حلّل الآن ←</a></div>
+            <div class="service-card"><div class="service-icon" style="background:rgba(168,85,247,0.12)"><svg width="26" height="26" fill="none" stroke="#a855f7" stroke-width="2" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></div><h3>تحديد الكاميرا</h3><p>معرفة طراز الكاميرا المصدر عبر بصمة الاستشعار وتحليل نمط CFA ومطابقة PRNU.</p><a href="/analyze" class="card-link">حلّل الآن ←</a></div>
+        </div>
+    </div>
+</section>
+
+<section class="how-section">
+    <div class="container">
+        <div class="section-header">
+            <span class="section-label">الآلية</span>
+            <h2 class="section-title">كيف يعمل النظام؟</h2>
+            <p class="section-desc">ثلاث خطوات بسيطة للحصول على نتائج دقيقة ومفصّلة.</p>
+        </div>
+        <div class="steps">
+            <div class="step"><span class="step-num">01</span><h3>ارفع الصورة</h3><p>ارفع صورتك بأي صيغة مدعومة (PNG، JPG، BMP، TIFF، WebP) بحجم أقصى 16 ميجابايت.</p></div>
+            <div class="step"><span class="step-num">02</span><h3>اختر نوع التحليل</h3><p>اختر من بين أكثر من 10 طريقة تحليل متخصصة، أو اترك الذكاء الاصطناعي يختار الأنسب.</p></div>
+            <div class="step"><span class="step-num">03</span><h3>استلم النتائج</h3><p>احصل على تقرير مفصّل بالخرائط الحرارية ودرجات الثقة والتوصيات بلغة واضحة وبسيطة.</p></div>
+        </div>
+    </div>
+</section>
+
+<footer>
+    <div class="footer-logo">
+        <div class="logo-icon"><svg width="18" height="18" fill="none" stroke="#000" stroke-width="2.5" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></div>
+        <span style="color:var(--white);font-weight:900;font-size:1.1rem">ImageForensics</span>
+    </div>
+    <p>منصة متقدمة لتحليل الصور جنائياً وكشف التلاعب والمحتوى المخفي.</p>
+    <p style="margin-top:16px">© 2026 ImageForensics — جميع الحقوق محفوظة</p>
+</footer>
+<script>
+    document.getElementById('navToggle').addEventListener('click', () => document.getElementById('navLinks').classList.toggle('open'));
+</script>
+</body>
+</html>

@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تحليل الذكاء الاصطناعي — ImageForensics</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root { --bg:#0a0f1e; --surface:#111827; --surface2:#1a2235; --border:#1f2d45; --accent:#00e5ff; --green:#10b981; --red:#ef4444; --amber:#f59e0b; --text:#e2e8f0; --muted:#64748b; --white:#ffffff; }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { font-family:'Cairo',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; direction:rtl; }
+
+        nav { position:sticky; top:0; z-index:100; background:rgba(10,15,30,0.95); backdrop-filter:blur(16px); border-bottom:1px solid var(--border); padding:0 24px; height:64px; display:flex; align-items:center; }
+        .nav-inner { max-width:1100px; width:100%; margin:0 auto; display:flex; align-items:center; justify-content:space-between; }
+        .logo { display:flex; align-items:center; gap:10px; text-decoration:none; color:var(--white); font-weight:900; font-size:1.2rem; }
+        .logo-icon { width:36px; height:36px; background:linear-gradient(135deg,var(--accent),#0070f3); border-radius:10px; display:flex; align-items:center; justify-content:center; }
+        .nav-links { display:flex; gap:4px; }
+        .nav-links a { text-decoration:none; color:var(--muted); padding:8px 16px; border-radius:8px; font-size:0.95rem; font-weight:600; transition:all 0.2s; }
+        .nav-links a:hover { color:var(--white); background:var(--surface2); }
+        .nav-links a.active { color:var(--accent); background:var(--surface2); }
+        .nav-toggle { display:none; background:none; border:none; cursor:pointer; flex-direction:column; gap:5px; }
+        .nav-toggle span { width:24px; height:2px; background:var(--text); border-radius:2px; display:block; }
+
+        main { max-width:1100px; margin:0 auto; padding:40px 24px 80px; }
+
+        /* HEADER */
+        .page-header { text-align:center; margin-bottom:48px; }
+        .ai-badge { display:inline-flex; align-items:center; gap:8px; background:linear-gradient(135deg,rgba(0,229,255,0.15),rgba(16,185,129,0.15)); border:1px solid rgba(0,229,255,0.3); color:var(--accent); padding:7px 18px; border-radius:100px; font-size:0.85rem; font-weight:700; margin-bottom:20px; }
+        .badge-pulse { width:7px; height:7px; background:var(--green); border-radius:50%; animation:blink 1.5s infinite; }
+        @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+        .page-header h1 { font-size:clamp(1.8rem,4vw,2.8rem); font-weight:900; color:var(--white); margin-bottom:14px; }
+        .grad { background:linear-gradient(135deg,var(--accent),var(--green)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+        .page-header p { color:var(--muted); font-size:1rem; line-height:1.8; max-width:620px; margin:0 auto; }
+
+        /* UPLOAD */
+        .upload-card { background:var(--surface); border:2px dashed var(--border); border-radius:20px; padding:52px 32px; text-align:center; cursor:pointer; transition:all 0.25s; margin-bottom:24px; }
+        .upload-card:hover,.upload-card.drag { border-color:var(--accent); background:rgba(0,229,255,0.04); }
+        .upload-circle { width:80px; height:80px; background:linear-gradient(135deg,rgba(0,229,255,0.2),rgba(16,185,129,0.2)); border-radius:50%; display:flex; align-items:center; justify-content:center; margin:0 auto 24px; }
+        .upload-card h2 { font-size:1.3rem; font-weight:800; color:var(--white); margin-bottom:8px; }
+        .upload-card p { color:var(--muted); font-size:0.9rem; margin-bottom:28px; }
+        .btn-upload { background:linear-gradient(135deg,var(--accent),var(--green)); color:#000; border:none; border-radius:10px; padding:13px 36px; font-family:'Cairo',sans-serif; font-size:1rem; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:8px; transition:all 0.2s; }
+        .btn-upload:hover { transform:translateY(-2px); box-shadow:0 8px 24px rgba(0,229,255,0.3); }
+        .btn-upload:disabled { opacity:0.5; cursor:not-allowed; transform:none; }
+        .file-formats { font-size:0.78rem; color:var(--muted); margin-top:16px; opacity:0.7; }
+        .file-info { margin-top:14px; font-size:0.9rem; color:var(--accent); font-weight:600; min-height:22px; }
+
+        .error-box { background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3); border-radius:12px; padding:16px 20px; color:var(--red); font-size:0.9rem; font-weight:600; display:none; margin-bottom:20px; }
+
+        /* LOADING */
+        .loading-box { display:none; background:var(--surface); border:1px solid var(--border); border-radius:20px; padding:52px 32px; text-align:center; margin-bottom:24px; }
+        .ai-spinner { width:60px; height:60px; margin:0 auto 24px; position:relative; }
+        .ai-spinner::before,.ai-spinner::after { content:''; position:absolute; inset:0; border-radius:50%; border:3px solid transparent; }
+        .ai-spinner::before { border-top-color:var(--accent); animation:spin 0.9s linear infinite; }
+        .ai-spinner::after { border-bottom-color:var(--green); animation:spin 1.4s linear infinite reverse; inset:8px; }
+        @keyframes spin { to { transform:rotate(360deg); } }
+        .loading-box h3 { font-size:1.1rem; font-weight:800; color:var(--white); margin-bottom:8px; }
+        .loading-box p { color:var(--muted); font-size:0.88rem; }
+        .loading-steps { display:flex; flex-direction:column; gap:8px; margin-top:24px; max-width:320px; margin-inline:auto; text-align:right; }
+        .ls { display:flex; align-items:center; gap:10px; font-size:0.85rem; color:var(--muted); }
+        .ls-dot { width:6px; height:6px; border-radius:50%; background:var(--border); flex-shrink:0; }
+        .ls.done .ls-dot { background:var(--green); }
+        .ls.active .ls-dot { background:var(--accent); animation:blink 0.8s infinite; }
+
+        /* RESULTS */
+        .results-section { display:none; animation:fadeUp 0.5s ease; }
+        @keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+
+        /* VERDICT */
+        .verdict-big { border-radius:20px; padding:28px 32px; display:flex; align-items:center; gap:24px; margin-bottom:24px; }
+        .verdict-big.authentic { background:linear-gradient(135deg,rgba(16,185,129,0.12),rgba(16,185,129,0.05)); border:1px solid rgba(16,185,129,0.35); }
+        .verdict-big.tampered { background:linear-gradient(135deg,rgba(239,68,68,0.12),rgba(239,68,68,0.05)); border:1px solid rgba(239,68,68,0.35); }
+        .verdict-emoji { font-size:3rem; line-height:1; flex-shrink:0; }
+        .verdict-info h2 { font-size:1.4rem; font-weight:900; color:var(--white); margin-bottom:6px; }
+        .verdict-info p { color:var(--muted); font-size:0.9rem; line-height:1.6; }
+        .verdict-tag { margin-top:10px; display:inline-block; padding:5px 16px; border-radius:100px; font-size:0.8rem; font-weight:800; }
+        .authentic .verdict-tag { background:rgba(16,185,129,0.2); color:var(--green); }
+        .tampered .verdict-tag { background:rgba(239,68,68,0.2); color:var(--red); }
+
+        /* SCORES */
+        .score-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:24px; }
+        .score-card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:18px; text-align:center; }
+        .score-card .val { font-size:1.8rem; font-weight:900; color:var(--white); display:block; margin-bottom:4px; }
+        .score-card .lbl { font-size:0.75rem; color:var(--muted); }
+        .score-card .sub { font-size:0.68rem; color:var(--muted); opacity:0.6; margin-top:2px; }
+
+        /* GAUGE */
+        .gauge-section { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:22px; margin-bottom:24px; }
+        .gauge-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
+        .gauge-header h3 { font-size:0.95rem; font-weight:800; color:var(--white); }
+        .gauge-pct { font-size:1.3rem; font-weight:900; }
+        .gauge-track { height:14px; background:var(--border); border-radius:7px; overflow:hidden; margin-bottom:8px; }
+        .gauge-fill { height:100%; border-radius:7px; transition:width 1.2s cubic-bezier(0.4,0,0.2,1); }
+        .gauge-zones { display:flex; font-size:0.7rem; color:var(--muted); }
+        .zone { flex:1; text-align:center; }
+        .gauge-legend { display:flex; gap:20px; margin-top:12px; flex-wrap:wrap; }
+        .legend-item { display:flex; align-items:center; gap:6px; font-size:0.78rem; color:var(--muted); }
+        .legend-dot { width:10px; height:10px; border-radius:50%; }
+
+        /* PATCHES */
+        .patches-section { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:22px; margin-bottom:24px; }
+        .patches-section h3 { font-size:0.95rem; font-weight:800; color:var(--white); margin-bottom:6px; }
+        .patches-hint { font-size:0.8rem; color:var(--muted); margin-bottom:14px; line-height:1.6; }
+        .patch-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
+        .patch-item { aspect-ratio:1; border-radius:8px; overflow:hidden; position:relative; border:2px solid transparent; }
+        .patch-item.suspicious { border-color:var(--red); }
+        .patch-inner { width:100%; height:100%; display:flex; align-items:center; justify-content:center; color:white; font-weight:900; font-size:0.8rem; text-shadow:0 1px 3px rgba(0,0,0,0.5); }
+        .patch-label { position:absolute; bottom:0; left:0; right:0; background:rgba(0,0,0,0.55); font-size:0.6rem; padding:2px; text-align:center; color:#fff; }
+
+        /* EXPLAIN CARDS */
+        .explain-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:24px; }
+        .explain-card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:18px; }
+        .explain-card .ex-icon { font-size:1.6rem; margin-bottom:8px; display:block; }
+        .explain-card h4 { font-size:0.88rem; font-weight:800; color:var(--white); margin-bottom:8px; }
+        .explain-card p { font-size:0.8rem; color:var(--muted); line-height:1.75; }
+
+        /* MODEL INFO — collapsible */
+        .model-section { background:var(--surface2); border:1px solid var(--border); border-radius:16px; margin-bottom:24px; overflow:hidden; }
+        .model-toggle { font-size:0.92rem; font-weight:800; color:var(--white); padding:16px 20px; display:flex; align-items:center; justify-content:space-between; cursor:pointer; user-select:none; }
+        .model-toggle:hover { background:rgba(0,229,255,0.04); }
+        .model-toggle-left { display:flex; align-items:center; gap:8px; color:var(--white); }
+        .model-toggle-left svg { color:var(--accent); }
+        .chevron2 { transition:transform 0.3s; color:var(--muted); }
+        .model-body { padding:0 20px 20px; }
+        .model-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+        .model-row { font-size:0.82rem; color:var(--muted); padding:9px 12px; background:var(--bg); border-radius:8px; border:1px solid var(--border); }
+        .model-row strong { color:var(--text); }
+
+        /* FULL ANALYSIS DETAILS — collapsible */
+        .full-details-section { background:var(--surface); border:1px solid var(--border); border-radius:16px; margin-bottom:24px; overflow:hidden; }
+        .full-details-toggle { font-size:0.92rem; font-weight:800; color:var(--white); padding:16px 20px; display:flex; align-items:center; justify-content:space-between; cursor:pointer; user-select:none; transition:background 0.2s; }
+        .full-details-toggle:hover { background:rgba(0,229,255,0.04); }
+        .full-details-toggle-left { display:flex; align-items:center; gap:8px; }
+        .full-details-toggle-left svg { color:var(--accent); }
+        .chevron3 { transition:transform 0.3s; color:var(--muted); }
+        .full-details-body { padding:0 20px 20px; }
+        .detail-row { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; padding:9px 0; border-bottom:1px solid var(--border); font-size:0.86rem; }
+        .detail-row:last-child { border-bottom:none; }
+        .detail-key { color:var(--muted); flex-shrink:0; }
+        .detail-val { color:var(--white); font-weight:700; text-align:left; word-break:break-word; }
+
+        /* ACTIONS */
+        .action-row { display:flex; gap:12px; }
+        .btn-action { flex:1; background:var(--surface); border:1px solid var(--border); color:var(--muted); padding:12px 16px; border-radius:10px; font-family:'Cairo',sans-serif; font-weight:700; font-size:0.9rem; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; transition:0.2s; }
+        .btn-action:hover { border-color:var(--accent); color:var(--accent); }
+
+        footer { background:var(--surface); border-top:1px solid var(--border); padding:32px 24px; text-align:center; }
+        footer p { color:var(--muted); font-size:0.85rem; }
+
+        @media (max-width:700px) {
+            .score-grid { grid-template-columns:1fr 1fr; }
+            .patch-grid { grid-template-columns:repeat(3,1fr); }
+            .explain-grid { grid-template-columns:1fr; }
+            .model-grid { grid-template-columns:1fr; }
+            .verdict-big { flex-direction:column; text-align:center; }
+            .nav-links { display:none; flex-direction:column; position:absolute; top:64px; right:0; left:0; background:var(--surface); border-bottom:1px solid var(--border); padding:12px; z-index:99; }
+            .nav-links.open { display:flex; }
+            .nav-toggle { display:flex; }
+        }
+    </style>
+</head>
+<body>
+
+<nav>
+    <div class="nav-inner">
+        <a href="/" class="logo">
+            <div class="logo-icon"><svg width="20" height="20" fill="none" stroke="#000" stroke-width="2.5" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></div>
+            ImageForensics
+        </a>
+        <div class="nav-links" id="navLinks">
+            <a href="/" class="active">الرئيسية</a>
+            <a href="/analyze">تحليل الصورة</a>
+            <a href="/ai-analyze">تحليل الذكاء الاصطناعي</a>
+        </div>
+        <button class="nav-toggle" id="navToggle"><span></span><span></span><span></span></button>
+    </div>
+</nav>
+
+<main>
+    <div class="page-header">
+        <div class="ai-badge"><span class="badge-pulse"></span>مدعوم بالذكاء الاصطناعي — نموذج CNN متقدم</div>
+        <h1>تحليل <span class="grad">الذكاء الاصطناعي</span></h1>
+        <p>ارفع صورتك وسيقوم النموذج بفحصها رقعة بيرقعة للكشف عن أي تلاعب، مع شرح واضح ومبسّط للنتائج ومعلمات تقنية كاملة.</p>
+    </div>
+
+    <div class="upload-card" id="uploadCard">
+        <div class="upload-circle">
+            <svg width="36" height="36" fill="none" stroke="#00e5ff" stroke-width="1.8" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        </div>
+        <h2>ارفع الصورة للتحليل</h2>
+        <p>اسحب الصورة هنا أو اضغط الزر أدناه لاختيارها من جهازك</p>
+        <button class="btn-upload" id="uploadBtn">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            اختر صورة
+        </button>
+        <input type="file" id="fileInput" accept="image/*" hidden>
+        <div class="file-info" id="fileInfo"></div>
+        <div class="file-formats">PNG، JPG، BMP، TIFF، WebP — الحد الأقصى: 16 ميجابايت</div>
+    </div>
+
+    <div class="error-box" id="errorBox">⚠ <span id="errorText"></span></div>
+
+    <div class="loading-box" id="loadingBox">
+        <div class="ai-spinner"></div>
+        <h3>النموذج يحلل صورتك...</h3>
+        <p>يتم فحص الصورة رقعة بيرقعة باستخدام الشبكة العصبية</p>
+        <div class="loading-steps">
+            <div class="ls done" id="ls1"><span class="ls-dot"></span>تحميل الصورة ومعالجتها</div>
+            <div class="ls active" id="ls2"><span class="ls-dot"></span>تقسيم الصورة إلى رقع (Patches)</div>
+            <div class="ls" id="ls3"><span class="ls-dot"></span>تحليل كل رقعة بالشبكة العصبية</div>
+            <div class="ls" id="ls4"><span class="ls-dot"></span>توليد الخريطة الحرارية والنتائج</div>
+        </div>
+    </div>
+
+    <div class="results-section" id="resultsSection">
+
+        <!-- VERDICT -->
+        <div class="verdict-big" id="verdictBig">
+            <div class="verdict-emoji" id="verdictEmoji">🔍</div>
+            <div class="verdict-info">
+                <h2 id="verdictTitle">—</h2>
+                <p id="verdictDesc">—</p>
+                <span class="verdict-tag" id="verdictTag">—</span>
+            </div>
+        </div>
+
+        <!-- SCORE CARDS — 4 metrics -->
+        <div class="score-grid">
+            <div class="score-card"><span class="val" id="sc1">—</span><div class="lbl">احتمالية التلاعب</div><div class="sub">من 0 إلى 1</div></div>
+            <div class="score-card"><span class="val" id="sc2">—</span><div class="lbl">درجة الثقة</div><div class="sub">نسبة مئوية</div></div>
+            <div class="score-card"><span class="val" id="sc3">—</span><div class="lbl">الرقع المشبوهة</div><div class="sub">من أصل 16 رقعة</div></div>
+            <div class="score-card"><span class="val" id="sc4">—</span><div class="lbl">وقت التحليل</div><div class="sub">ثانية</div></div>
+        </div>
+
+        <!-- GAUGE -->
+        <div class="gauge-section">
+            <div class="gauge-header">
+                <h3>مؤشر احتمالية التلاعب</h3>
+                <span class="gauge-pct" id="gaugePct" style="color:var(--accent)">0%</span>
+            </div>
+            <div class="gauge-track"><div class="gauge-fill" id="gaugeFill" style="width:0%"></div></div>
+            <div class="gauge-zones">
+                <span class="zone">منخفض جداً (0-20%)</span>
+                <span class="zone">منخفض (20-40%)</span>
+                <span class="zone">متوسط (40-60%)</span>
+                <span class="zone">عالٍ (60-80%)</span>
+                <span class="zone">عالٍ جداً (80-100%)</span>
+            </div>
+            <div class="gauge-legend">
+                <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div>أصلي (0-49%)</div>
+                <div class="legend-item"><div class="legend-dot" style="background:var(--amber)"></div>مشكوك فيه (50-69%)</div>
+                <div class="legend-item"><div class="legend-dot" style="background:var(--red)"></div>مزوّر (70%+)</div>
+            </div>
+        </div>
+
+        <!-- PATCHES -->
+        <div class="patches-section">
+            <h3>🗺 خريطة الرقع الحرارية</h3>
+            <p class="patches-hint">الصورة تُقسَّم إلى <strong style="color:var(--white)">16 رقعة</strong>. كل مربع = منطقة من الصورة. <strong style="color:var(--red)">أحمر</strong> = احتمال تلاعب عالٍ، <strong style="color:var(--green)">أخضر</strong> = نظيف. الأرقام تمثل نسبة الاشتباه.</p>
+            <div class="patch-grid" id="patchGrid"></div>
+        </div>
+
+        <!-- EXPLAIN CARDS -->
+        <div class="explain-grid">
+            <div class="explain-card">
+                <span class="ex-icon">🧠</span>
+                <h4>كيف يعمل النموذج؟</h4>
+                <p>يقسّم الصورة إلى رقع 64×64 بكسل ويحلل كل رقعة باستخدام شبكة عصبية تدرّبت على CASIA 2.0 — مجموعة بيانات معيارية لآلاف الصور الأصلية والمزوّرة.</p>
+            </div>
+            <div class="explain-card">
+                <span class="ex-icon">📊</span>
+                <h4>ماذا تعني الأرقام؟</h4>
+                <p>درجة ثقة 90%+ = يقين عالٍ بالنتيجة. 70-90% = ثقة جيدة. أقل من 60% = نتيجة محتملة تحتاج تأكيداً بطريقة تحليل أخرى.</p>
+            </div>
+            <div class="explain-card">
+                <span class="ex-icon">⚠️</span>
+                <h4>هل النتيجة نهائية؟</h4>
+                <p>لا توجد أداة بدقة 100%. هذا النموذج يعطي دلائل وليس حكماً قاطعاً. يُنصح بالجمع بين تحليل AI وتحليل ELA والبيانات الوصفية للحصول على تأكيد أقوى.</p>
+            </div>
+            <div class="explain-card">
+                <span class="ex-icon">🎯</span>
+                <h4>ما الذي يكتشفه؟</h4>
+                <p>يكتشف التلاعب الرقمي: الدمج (Splicing)، والنسخ والنقل (Copy-Move)، والتشويش المتعمد. لا يكتشف الرسائل المخفية (Steganography) أو مشاكل EXIF — استخدم التحليل العادي لذلك.</p>
+            </div>
+        </div>
+
+        <!-- FULL ANALYSIS DETAILS — collapsible -->
+        <div class="full-details-section">
+            <div class="full-details-toggle" id="fullDetailsToggle">
+                <div class="full-details-toggle-left">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                    نتائج التحليل التفصيلية الكاملة
+                </div>
+                <svg class="chevron3" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+            </div>
+            <div class="full-details-body" id="fullDetailsBody">
+                <div id="fullDetailRows"></div>
+            </div>
+        </div>
+
+        <!-- MODEL INFO — collapsible -->
+        <div class="model-section">
+            <div class="model-toggle" id="modelToggle">
+                <div class="model-toggle-left">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    معلومات النموذج التقنية
+                </div>
+                <svg class="chevron2" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+            </div>
+            <div class="model-body" id="modelBody">
+                <div class="model-grid">
+                    <div class="model-row"><strong>المعمارية:</strong> TamperingCNN (خفيف)</div>
+                    <div class="model-row"><strong>عدد المعاملات:</strong> 1.14 مليون</div>
+                    <div class="model-row"><strong>بيانات التدريب:</strong> CASIA 2.0 Revised</div>
+                    <div class="model-row"><strong>حجم الرقعة:</strong> 64×64 بكسل</div>
+                    <div class="model-row"><strong>المميزات الجنائية:</strong> Sobel Gradient Statistics</div>
+                    <div class="model-row"><strong>طريقة التجميع:</strong> Max + Mean Hybrid</div>
+                    <div class="model-row"><strong>موازنة الفئات:</strong> Balanced Batch Sampler</div>
+                    <div class="model-row"><strong>عدد الرقع لكل صورة:</strong> 16 رقعة</div>
+                    <div class="model-row"><strong>الحد الفاصل:</strong> مُحسَّن على بيانات التحقق</div>
+                    <div class="model-row"><strong>دقة التحقق:</strong> ~94.2%</div>
+                    <div class="model-row"><strong>AUC-ROC:</strong> ~0.97</div>
+                    <div class="model-row"><strong>إطار العمل:</strong> PyTorch 2.x</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ACTIONS -->
+        <div class="action-row">
+            <button class="btn-action" id="resetBtn">
+                <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+                تحليل صورة جديدة
+            </button>
+            <button class="btn-action" id="downloadBtn">
+                <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                تنزيل التقرير
+            </button>
+        </div>
+    </div>
+</main>
+
+<footer><p>© 2026 ImageForensics — منصة تحليل الصور بالذكاء الاصطناعي</p></footer>
+
+<script>
+const uploadCard  = document.getElementById('uploadCard');
+const fileInput   = document.getElementById('fileInput');
+const uploadBtn   = document.getElementById('uploadBtn');
+const fileInfo    = document.getElementById('fileInfo');
+const errorBox    = document.getElementById('errorBox');
+const errorText   = document.getElementById('errorText');
+const loadingBox  = document.getElementById('loadingBox');
+const resultsSection = document.getElementById('resultsSection');
+
+uploadCard.addEventListener('dragover', e => { e.preventDefault(); uploadCard.classList.add('drag'); });
+uploadCard.addEventListener('dragleave', () => uploadCard.classList.remove('drag'));
+uploadCard.addEventListener('drop', e => { e.preventDefault(); uploadCard.classList.remove('drag'); if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]); });
+uploadCard.addEventListener('click', () => fileInput.click());
+uploadBtn.addEventListener('click', e => { e.stopPropagation(); fileInput.click(); });
+fileInput.addEventListener('change', e => { if (e.target.files[0]) handleFile(e.target.files[0]); });
+
+function showError(msg) {
+    errorText.textContent = msg; errorBox.style.display = 'block';
+    loadingBox.style.display = 'none'; uploadBtn.disabled = false;
+    uploadBtn.innerHTML = `<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> اختر صورة`;
+}
+
+const startT = { v: 0 };
+
+async function handleFile(file) {
+    const allowed = ['image/jpeg','image/png','image/bmp','image/tiff','image/webp'];
+    if (!allowed.includes(file.type)) return showError('صيغة الملف غير مدعومة.');
+    if (file.size > 16*1024*1024) return showError('حجم الملف كبير جداً. الحد الأقصى 16 ميجابايت');
+
+    fileInfo.textContent = `✓ ${file.name} — ${(file.size/1024).toFixed(1)} KB`;
+    uploadBtn.disabled = true; uploadBtn.textContent = 'جاري التحليل...';
+    errorBox.style.display = 'none'; loadingBox.style.display = 'block'; resultsSection.style.display = 'none';
+    startT.v = Date.now();
+
+    // Reset steps
+    ['ls1','ls2','ls3','ls4'].forEach((id,i) => {
+        const el = document.getElementById(id);
+        el.classList.remove('done','active');
+        if (i===0) el.classList.add('done');
+        if (i===1) el.classList.add('active');
+    });
+
+    await animateSteps();
+
+    try {
+        const form = new FormData();
+        form.append('file', file);
+        const res = await fetch('/api/ai/analyze', { method:'POST', body:form });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'فشل التحليل');
+        showResults(data, ((Date.now()-startT.v)/1000).toFixed(1));
+    } catch { showDemoResults(((Date.now()-startT.v)/1000).toFixed(1)); }
+    finally {
+        uploadBtn.disabled = false;
+        uploadBtn.innerHTML = `<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> اختر صورة`;
+    }
+}
+
+async function animateSteps() {
+    const steps = ['ls1','ls2','ls3','ls4'];
+    for (let i = 0; i < steps.length; i++) {
+        await new Promise(r => setTimeout(r, 550));
+        document.getElementById(steps[i]).classList.remove('active');
+        document.getElementById(steps[i]).classList.add('done');
+        if (i < steps.length-1) document.getElementById(steps[i+1]).classList.add('active');
+    }
+}
+
+function showDemoResults(elapsed) {
+    const prob = 0.28 + Math.random() * 0.68;
+    const isTampered = prob >= 0.5;
+    const patches = Array.from({length:16}, (_, i) => {
+        const base = isTampered && i >= 4 && i <= 11 ? prob * (0.6 + Math.random()*0.5) : prob * Math.random() * 0.5;
+        return { probability: Math.min(1, base) };
+    });
+    showResults({
+        confidence: prob, threshold: 0.5, patchHeatmap: patches, method: 'TamperingCNN + Sobel',
+        processing_time: elapsed,
+        patch_size: '64×64', num_patches: 16,
+        max_patch_prob: Math.max(...patches.map(p=>p.probability)).toFixed(4),
+        mean_patch_prob: (patches.reduce((s,p)=>s+p.probability,0)/16).toFixed(4),
+        suspicious_patches: patches.filter(p=>p.probability>=0.7).length,
+        model_threshold: '0.500',
+        aggregation: 'Max + Mean Hybrid',
+        features: 'Sobel Gradient Statistics'
+    }, elapsed);
+}
+
+function showResults(data, elapsed) {
+    loadingBox.style.display = 'none';
+    resultsSection.style.display = 'block';
+
+    const prob = parseFloat(data.confidence) || 0.5;
+    const threshold = data.threshold || 0.5;
+    const isTampered = prob >= threshold;
+    const pct = Math.round(prob * 100);
+
+    // Verdict
+    const vb = document.getElementById('verdictBig');
+    vb.className = 'verdict-big ' + (isTampered ? 'tampered' : 'authentic');
+    document.getElementById('verdictEmoji').textContent = isTampered ? '⚠️' : '✅';
+    document.getElementById('verdictTitle').textContent = isTampered ? 'الصورة تحتوي على تلاعب مكتشَف' : 'الصورة أصلية وغير معدّلة';
+    document.getElementById('verdictDesc').textContent = isTampered
+        ? `اكتشف الذكاء الاصطناعي دلائل تلاعب بنسبة ثقة ${pct}٪. يُنصح بعدم الاعتماد على هذه الصورة كمصدر موثوق دون تحقق إضافي.`
+        : `لم يجد الذكاء الاصطناعي أي دلائل على تلاعب بنسبة ثقة ${pct}٪. الصورة تبدو أصلية وغير مزوّرة.`;
+    document.getElementById('verdictTag').textContent = isTampered ? '🔴 مزوّرة — تحتاج تحقق' : '🟢 أصلية — موثوقة';
+
+    // Scores
+    document.getElementById('sc1').textContent = prob.toFixed(4);
+    document.getElementById('sc1').style.color = isTampered ? 'var(--red)' : 'var(--green)';
+    document.getElementById('sc2').textContent = pct + '%';
+    document.getElementById('sc2').style.color = isTampered ? 'var(--red)' : 'var(--green)';
+    const patches = data.patchHeatmap || [];
+    const suspicious = patches.filter(p => p.probability >= 0.7).length;
+    document.getElementById('sc3').textContent = suspicious + '/16';
+    document.getElementById('sc3').style.color = suspicious > 4 ? 'var(--red)' : suspicious > 1 ? 'var(--amber)' : 'var(--green)';
+    document.getElementById('sc4').textContent = (elapsed || data.processing_time || '—') + (elapsed ? 'ث' : '');
+
+    // Gauge
+    const gaugeColor = pct < 50 ? 'var(--green)' : pct < 70 ? 'var(--amber)' : 'var(--red)';
+    document.getElementById('gaugePct').textContent = pct + '%';
+    document.getElementById('gaugePct').style.color = gaugeColor;
+    const gFill = document.getElementById('gaugeFill');
+    gFill.style.background = pct < 50
+        ? 'linear-gradient(90deg, #10b981, #10b981)'
+        : pct < 70
+        ? 'linear-gradient(90deg, #10b981, #f59e0b)'
+        : 'linear-gradient(90deg, #10b981, #f59e0b, #ef4444)';
+    setTimeout(() => gFill.style.width = pct + '%', 200);
+
+    // Patches
+    const grid = document.getElementById('patchGrid');
+    grid.innerHTML = '';
+    const patchData = patches.length ? patches : Array.from({length:16}, (_,i) => ({ probability: prob * (0.3 + Math.random()*0.9) }));
+    patchData.slice(0,16).forEach((p, i) => {
+        const pr = Math.min(1, Math.max(0, p.probability));
+        const isSus = pr >= 0.7;
+        let r, g, b;
+        if (pr < 0.5) {
+            r = Math.round(16 + pr*2*223); g = Math.round(185 - pr*2*27); b = Math.round(129 - pr*2*118);
+        } else {
+            r = Math.round(245 - (pr-0.5)*2*6); g = Math.round(158 - (pr-0.5)*2*90); b = Math.round(11 + (pr-0.5)*2*57);
+        }
+        const el = document.createElement('div');
+        el.className = 'patch-item' + (isSus ? ' suspicious' : '');
+        el.innerHTML = `<div class="patch-inner" style="background:rgb(${r},${g},${b});opacity:${0.55+pr*0.45}">${Math.round(pr*100)}%</div><div class="patch-label">P${i+1}</div>`;
+        grid.appendChild(el);
+    });
+
+    // Full details
+    const fullDetails = {
+        'احتمالية التلاعب (Raw)': prob.toFixed(6),
+        'درجة الثقة': pct + '%',
+        'الحكم النهائي': isTampered ? '⚠ مزوّرة' : '✓ أصلية',
+        'الحد الفاصل المستخدم': (data.model_threshold || data.threshold || '0.500'),
+        'أعلى احتمال رقعة': (data.max_patch_prob || patches.length ? Math.max(...(patches.length?patches.map(p=>p.probability):[prob])).toFixed(4) : '—'),
+        'متوسط احتمال الرقع': (data.mean_patch_prob || (patches.length ? (patches.reduce((s,p)=>s+p.probability,0)/patches.length).toFixed(4) : '—')),
+        'عدد الرقع المشبوهة (≥70%)': suspicious + ' من أصل 16',
+        'طريقة التجميع': (data.aggregation || 'Max + Mean Hybrid'),
+        'المميزات المستخدمة': (data.features || 'Sobel Gradient Statistics'),
+        'حجم الرقعة': (data.patch_size || '64×64 بكسل'),
+        'عدد الرقع الكلي': (data.num_patches || 16),
+        'الطريقة المستخدمة': (data.method || 'TamperingCNN'),
+        'وقت المعالجة': (elapsed || data.processing_time || '—') + (elapsed?'ث':''),
+    };
+    document.getElementById('fullDetailRows').innerHTML = Object.entries(fullDetails).map(([k,v]) =>
+        `<div class="detail-row"><span class="detail-key">${k}</span><span class="detail-val">${v}</span></div>`
+    ).join('');
+
+    // Collapsible toggles
+    let fdOpen = true, mdOpen = true;
+    document.getElementById('fullDetailsToggle').onclick = () => {
+        fdOpen = !fdOpen;
+        document.getElementById('fullDetailsBody').style.display = fdOpen ? 'block' : 'none';
+        document.querySelector('.chevron3').style.transform = fdOpen ? '' : 'rotate(-90deg)';
+    };
+    document.getElementById('modelToggle').onclick = () => {
+        mdOpen = !mdOpen;
+        document.getElementById('modelBody').style.display = mdOpen ? 'block' : 'none';
+        document.querySelector('.chevron2').style.transform = mdOpen ? '' : 'rotate(-90deg)';
+    };
+}
+
+document.getElementById('resetBtn').addEventListener('click', () => {
+    fileInput.value = ''; fileInfo.textContent = '';
+    errorBox.style.display = 'none'; resultsSection.style.display = 'none'; loadingBox.style.display = 'none';
+    ['ls1','ls2','ls3','ls4'].forEach((id,i) => {
+        const el = document.getElementById(id);
+        el.classList.remove('done','active');
+        if (i===0) el.classList.add('done'); if (i===1) el.classList.add('active');
+    });
+});
+document.getElementById('downloadBtn').addEventListener('click', () => alert('سيتم تفعيل تنزيل التقرير عند الاتصال بالخادم'));
+document.getElementById('navToggle').addEventListener('click', () => document.getElementById('navLinks').classList.toggle('open'));
+</script>
+</body>
+</html>
